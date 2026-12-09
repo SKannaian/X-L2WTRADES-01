@@ -142,6 +142,60 @@ The post does not define "aggressive" in points, does not define the overnight s
 
 The dollar lines in the post (a $300k prop account, $15k a month, "eliminates 60%+ of losing trades") are the author's anecdote. Nothing here verifies them.
 
+## Is it worth a back study? First-pass view
+
+Short answer: **worth testing, not worth trusting yet.** These are the reasons, before any data.
+
+### In its favor
+
+- **The time window is real.** The first 60-90 minutes after the cash open carry an outsized share of the day's volume and range in ES and NQ. A rule that only trades that window, and skips the rest, is aimed at the part of the day where moves are largest.
+- **The "no trade" filter is the most useful part.** Most opening-range systems trade every day. This one sits out chop days on purpose. If the filter removes enough small losers, the expectancy can improve even when the hit rate does not.
+- **It is mechanical enough to code.** Overnight high and low, a sweep, and a three-candle gap are all objective once the timeframe and thresholds are fixed. That makes a clean, rules-based backtest possible.
+- **The risk is defined.** A stop beyond the swept level, a 2R target, and a hard time exit cap the loss on any one day and make the R-multiple math straightforward.
+
+### Against it, or unproven
+
+- **Opening-drive and opening-range breakout are old, heavily traded ideas.** Any simple edge has likely been competed down. The question is whether the sweep + FVG filter adds anything on top of a plain "trade the direction of the first 15-30 minutes" rule.
+- **Judas swings are the main failure mode.** The first push often runs the overnight high or low and then reverses (chart 3). The sweep condition is exactly what a Judas swing also produces, so the filter may not separate real drives from fakes. The post gives no rule for telling them apart.
+- **The rules are underspecified.** "Aggressive" has no number. The overnight session has no definition. There is no entry price, stop, or target. Each gap you fill in is a parameter you can overfit.
+- **There is a timing contradiction.** The post judges the 9:30-10:00 ET (6:30-7:00 PST) 30-minute candle but enters at 9:45 ET (6:45 PST), when that candle is only half formed. These notes use 5-minute bars to make the 6:45 entry possible. A test should try both readings.
+- **The results are anecdotal.** "$15k/month" and "eliminates 60%+ of losing trades" come with no trade log, sample size, or drawdown. The post also ends in a coaching and prop-firm pitch.
+- **The sample will be small.** If the filter skips half the days, a year gives roughly 120 trades. That is enough to spot a strong effect, and too few to confirm a weak one.
+
+### What the back study needs to pin down
+
+| Decision | Options to test |
+| --- | --- |
+| Instrument | NQ and ES front-month continuous (also SPY/QQQ for a cash check) |
+| Overnight window | 3:00 p.m. PST prior day to 6:30 a.m. PST, versus only the 1:00-6:30 a.m. PST pre-market |
+| Bar size for the checks | 5-minute (enter at 6:45) versus the full 30-minute candle (enter at 7:00) |
+| "Aggressive expansion" | Move from the open of at least X times the 20-day average of the first-15-minute range, or of ATR |
+| Minimum gap size | Any gap, versus at least N ticks or a fraction of ATR |
+| Entry | Limit at the gap midpoint, versus the gap edge, versus market at 6:45 |
+| Stop | Far side of the gap, versus beyond the sweep extreme |
+| Target | 1R, 1.5R, 2R, 3R, versus hold to the 7:30 time stop |
+| Exits | Time stop at 7:30 PST, hard flat at 8:00 PST |
+| Costs | Commission plus 1 tick of slippage per side, at minimum |
+
+### Baselines to beat
+
+The rule is only interesting if it beats simpler versions of itself:
+
+1. **Always follow the open:** take the direction of the 6:30-6:45 move every day, with the same stop, target, and exits.
+2. **Plain opening-range breakout:** no sweep or gap filter.
+3. **Expansion + sweep, no FVG:** to see whether the gap adds anything.
+4. **Random direction** at 6:45 with the same exits: a sanity floor.
+
+### What would make it "valuable"
+
+Set the bar before seeing results, so the test can't be bent to fit them:
+
+- Positive expectancy **after costs**, ideally at least **+0.2R per trade**.
+- It holds in an **out-of-sample** period (for example, design on 2019-2023, test on 2024-2026 untouched).
+- It beats baselines 1 and 2 above, or the filter isn't earning its complexity.
+- Max drawdown and losing streak are survivable at the position size you would actually use (prop-firm trailing drawdowns matter here).
+- Results do not collapse when a parameter moves one step (gap size, R target, overnight window).
+
 ## Files
 
 | File | What it is |
