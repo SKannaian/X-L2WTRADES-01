@@ -241,7 +241,9 @@ function New-ChartHtml($Spec, $Checked) {
     $bandW = [math]::Round(($iEnd - $iOpen) * $slot, 2)
     [void]$sb.AppendLine("<rect x=`"$bandX`" y=`"$plotT`" width=`"$bandW`" height=`"$($plotB - $plotT)`" fill=`"#e8b15a`" fill-opacity=`"0.13`"/>")
     [void]$sb.AppendLine("<text x=`"$plotL`" y=`"158`" fill=`"#e8b15a`" font-family=`"Segoe UI, sans-serif`" font-size=`"13`">Gold band = 6:30-7:00 a.m. PST opening drive</text>")
-    [void]$sb.AppendLine("<text x=`"$plotR`" y=`"158`" text-anchor=`"end`" fill=`"#8ea0b5`" font-family=`"Segoe UI, sans-serif`" font-size=`"13`">White dot = entry fill. White square = exit fill.</text>")
+    if ($Spec.Side -ne 'flat') {
+        [void]$sb.AppendLine("<text x=`"$plotR`" y=`"158`" text-anchor=`"end`" fill=`"#8ea0b5`" font-family=`"Segoe UI, sans-serif`" font-size=`"13`">White dot = entry fill. White square = exit fill.</text>")
+    }
 
     $span = $pMax - $pMin
     $step = 20
