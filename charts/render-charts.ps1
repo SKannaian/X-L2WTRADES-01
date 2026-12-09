@@ -239,11 +239,8 @@ function New-ChartHtml($Spec, $Checked) {
     $iEnd = TIndex '7:00'
     $bandX = [math]::Round($plotL + ($iOpen * $slot), 2)
     $bandW = [math]::Round(($iEnd - $iOpen) * $slot, 2)
-    [void]$sb.AppendLine("<rect x=`"$bandX`" y=`"$plotT`" width=`"$bandW`" height=`"$($plotB - $plotT)`" fill=`"#e8b15a`" fill-opacity=`"0.13`"/>")
+    [void]$sb.AppendLine("<rect x=`"$bandX`" y=`"$plotT`" width=`"$bandW`" height=`"$($plotB - $plotT)`" fill=`"#e8b15a`" fill-opacity=`"0.07`"/>")
     [void]$sb.AppendLine("<text x=`"$plotL`" y=`"158`" fill=`"#e8b15a`" font-family=`"Segoe UI, sans-serif`" font-size=`"13`">Gold band = 6:30-7:00 a.m. PST opening drive</text>")
-    if ($Spec.Side -ne 'flat') {
-        [void]$sb.AppendLine("<text x=`"$plotR`" y=`"158`" text-anchor=`"end`" fill=`"#8ea0b5`" font-family=`"Segoe UI, sans-serif`" font-size=`"13`">White dot = entry fill. White square = exit fill.</text>")
-    }
 
     $span = $pMax - $pMin
     $step = 20
@@ -264,7 +261,7 @@ function New-ChartHtml($Spec, $Checked) {
         [void]$sb.AppendLine("<rect x=`"$fvgX`" y=`"$yTop`" width=`"$([math]::Round($plotR - $fvgX, 2))`" height=`"$([math]::Round($yBot - $yTop, 2))`" fill=`"#3d8bfd`" fill-opacity=`"0.16`" stroke=`"#6aa7ff`" stroke-opacity=`"0.7`"/>")
     }
 
-    function Draw-Level([double]$Price, [string]$Label, [string]$Color, [string]$Dash, [string]$FromTime, [string]$LabelAt) {
+    function Draw-Level([double]$Price, [string]$Label, [string]$Color, [string]$Dash, [string]$FromTime) {
         $y = TY $Price
         $x1 = $plotL
         if ($FromTime) {
@@ -273,28 +270,39 @@ function New-ChartHtml($Spec, $Checked) {
         if ($Dash -ne 'none') {
             [void]$sb.AppendLine("<line x1=`"$x1`" y1=`"$y`" x2=`"$plotR`" y2=`"$y`" stroke=`"$Color`" stroke-width=`"1.4`" stroke-dasharray=`"$Dash`"/>")
         }
-        if (-not $Label) { return $null }
         $text = U $Label
-        $w = 10 + ($Label.Length * 7.2)
-        $labelX = if ($LabelAt -eq 'end') { $plotR - $w - 8 } else { $x1 + 8 }
-        return [pscustomobject]@{ Y = $y; W = $w; Text = $text; Color = $Color; X1 = $labelX }
+        $w = 8 + ($Label.Length * 7.1)
+        return [pscustomobject]@{ Y = $y; W = $w; Text = $text; Color = $Color; X1 = $x1 }
     }
 
     $tags = @()
-    $tags += Draw-Level $Spec.OvernightHigh ("ONH " + (Money $Spec.OvernightHigh)) '#e8b15a' '5 4' '' 'start'
-    $tags += Draw-Level $Spec.OvernightLow ("ONL " + (Money $Spec.OvernightLow)) '#e8b15a' '5 4' '' 'start'
+    $tags += Draw-Level $Spec.OvernightHigh ("ONH " + (Money $Spec.OvernightHigh)) '#e8b15a' '5 4' ''
+    $tags += Draw-Level $Spec.OvernightLow ("ONL " + (Money $Spec.OvernightLow)) '#e8b15a' '5 4' ''
     if ($Spec.Side -ne 'flat') {
         $from = $Spec.EntryTime
-        $tags += Draw-Level $Spec.Stop ("STOP " + (Money $Spec.Stop)) '#ff5c6a' '2 4' $from 'end'
-        $tags += Draw-Level $Spec.Target ("TARGET " + (Money $Spec.Target)) '#3dd6c6' '6 4' $from 'end'
-        Draw-Level $Spec.Entry '' '#d5deea' '2 3' $from 'end' | Out-Null
+        $tags += Draw-Level $Spec.Stop ("STOP " + (Money $Spec.Stop)) '#ff5c6a' '2 4' $from
+        $tags += Draw-Level $Spec.Target ("TARGET " + (Money $Spec.Target)) '#3dd6c6' '6 4' $from
+        $tags += Draw-Level $Spec.Entry ("ENTRY " + (Money $Spec.Entry)) '#d5deea' '2 3' $from
         if ($null -ne $Checked.FvgLo) {
             $mid = ($Checked.FvgLo + $Checked.FvgHi) / 2
-            $tags += Draw-Level $mid 'FVG' '#9ec1ff' 'none' '6:40' 'start'
+            $label = "FVG " + (Money $Checked.FvgLo) + "-" + (Money $Checked.FvgHi)
+            $tags += Draw-Level $mid $label '#9ec1ff' 'none' '6:40'
         }
     }
 
-    $levelTags = @($tags | Where-Object { $_ })
+    $tags = $tags | Sort-Object Y
+    $placed = @()
+    foreach ($tag in $tags) {
+        $x = $tag.X1 + 8
+        foreach ($prev in $placed) {
+            if ([math]::Abs($tag.Y - $prev.Y) -lt 18 -and $x -lt ($prev.X + $prev.W + 6)) {
+                $x = $prev.X + $prev.W + 6
+            }
+        }
+        $placed += [pscustomobject]@{ X = $x; Y = $tag.Y; W = $tag.W }
+        [void]$sb.AppendLine("<rect x=`"$x`" y=`"$($tag.Y - 11)`" width=`"$([math]::Round($tag.W,1))`" height=`"16`" rx=`"4`" fill=`"#121820`" fill-opacity=`"0.92`"/>")
+        [void]$sb.AppendLine("<text x=`"$($x + 4)`" y=`"$($tag.Y + 1)`" fill=`"$($tag.Color)`" font-family=`"Consolas, Segoe UI, sans-serif`" font-size=`"11`">$($tag.Text)</text>")
+    }
 
     for ($i = 0; $i -lt $n; $i++) {
         $bar = $Spec.Bars[$i]
@@ -322,20 +330,6 @@ function New-ChartHtml($Spec, $Checked) {
         $xx = TX (TIndex $Spec.ExitTime)
         $xy = TY $Spec.ExitPrice
         [void]$sb.AppendLine("<rect x=`"$($xx - 5)`" y=`"$($xy - 5)`" width=`"10`" height=`"10`" fill=`"#f2f6fb`" stroke=`"#0a0e14`" stroke-width=`"1.5`"/>")
-    }
-
-    # Level tags go last so candles and markers never cover them.
-    $placed = @()
-    foreach ($tag in ($levelTags | Sort-Object Y)) {
-        $x = $tag.X1
-        foreach ($prev in $placed) {
-            if ([math]::Abs($tag.Y - $prev.Y) -lt 18 -and $x -lt ($prev.X + $prev.W + 6)) {
-                $x = $prev.X + $prev.W + 6
-            }
-        }
-        $placed += [pscustomobject]@{ X = $x; Y = $tag.Y; W = $tag.W }
-        [void]$sb.AppendLine("<rect x=`"$x`" y=`"$($tag.Y - 11)`" width=`"$([math]::Round($tag.W,1))`" height=`"16`" rx=`"4`" fill=`"#121820`" fill-opacity=`"0.92`"/>")
-        [void]$sb.AppendLine("<text x=`"$($x + 4)`" y=`"$($tag.Y + 1)`" fill=`"$($tag.Color)`" font-family=`"Consolas, Segoe UI, sans-serif`" font-size=`"11`">$($tag.Text)</text>")
     }
 
     [void]$sb.AppendLine("<text x=`"$((($plotL+$plotR)/2))`" y=`"852`" text-anchor=`"middle`" fill=`"#6e7d8e`" font-family=`"Segoe UI, sans-serif`" font-size=`"13`">Time axis is Pacific Standard Time (PST, UTC-8). Candles are 5 minutes.</text>")
