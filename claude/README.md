@@ -2,6 +2,8 @@
 
 Notes on the opening-drive idea in [@L2WTrades' Dec 8, 2026 post](https://x.com/L2WTrades/status/2130408763727437889), with every clock time in **Pacific Standard Time (PST, UTC-8)**.
 
+> **See also:** [own-design/](own-design/README.md) has six separate scenarios designed by Claude, built on an explicit rulebook (including an added "acceptance close" rule against Judas swings), with every outcome computed from the bars.
+
 The post is about the New York cash open. 9:30 a.m. Eastern is **6:30 a.m. Pacific**. These notes use US index futures as the working example (Nasdaq-style prices). The same clock applies to the cash index. It is not a foreign cash session.
 
 The five charts are illustrated. The prices are fictional, drawn so each entry, stop, and exit is exact. They are not a recorded session and they are not a trade recommendation.
